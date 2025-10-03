@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 import time
+import os
 
 import dm_pix as pix
 import einops
@@ -29,6 +30,8 @@ class Args:
     temperature: float = 1.0
     sample_argmax: bool = True
     start_frame: int = 0
+    output_dir: str = "outputs"
+    output_name: str = "generation"
     # Tokenizer checkpoint
     tokenizer_dim: int = 512
     latent_patch_dim: int = 32
@@ -85,6 +88,7 @@ params = genie.init(_rng, dummy_inputs)
 ckpt = PyTreeCheckpointer().restore(args.checkpoint)["model"]["params"]["params"]
 params["params"].update(ckpt)
 
+
 # --- Define autoregressive sampling loop ---
 def _autoreg_sample(rng, video_batch, action_batch):
     vid = video_batch[:, : args.start_frame + 1]
@@ -140,8 +144,10 @@ imgs = [Image.fromarray(img) for img in flat_vid]
 for img, action in zip(imgs[1:], action_batch[0, :, 0]):
     d = ImageDraw.Draw(img)
     d.text((2, 2), f"{action}", fill=255)
+
+os.makedirs(args.output_dir, exist_ok=True)
 imgs[0].save(
-    f"generation_{time.time()}.gif",
+    f"{args.output_dir}/{args.output_name}_{time.time()}.gif",
     save_all=True,
     append_images=imgs[1:],
     duration=250,

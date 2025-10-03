@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import os
 import time
 
@@ -64,6 +64,9 @@ class Args:
     ckpt_dir: str = ""
     log_checkpoint_interval: int = 25000
     log_gradients: bool = False
+    name: str = ""
+    tags: list[str] = field(default_factory=lambda: ["dynamics"])
+    wandb_id: str = ""
 
 
 args = tyro.cli(Args)
@@ -107,8 +110,25 @@ def train_step(state, inputs):
 
 if __name__ == "__main__":
     rng = jax.random.PRNGKey(args.seed)
-    if args.log:
-        wandb.init(entity=args.entity, project=args.project, group="debug", config=args)
+
+    if args.log and jax.process_index() == 0:
+        wandb_init_kwargs = {
+            "entity": args.entity,
+            "project": args.project,
+            "name": args.name,
+            "tags": args.tags,
+            "group": "debug",
+            "config": args,
+        }
+
+        if args.wandb_id:
+            wandb_init_kwargs.update(
+                {
+                    "id": args.wandb_id,
+                    "resume": "allow",
+                }
+            )
+        wandb.init(**wandb_init_kwargs)
 
     # --- Initialize model ---
     genie = Genie(
