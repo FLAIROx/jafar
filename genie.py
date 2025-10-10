@@ -204,4 +204,21 @@ def restore_genie_components(params: Dict[str, Any], tokenizer: str, lam: str):
     params["params"]["lam"].update(
         PyTreeCheckpointer().restore(lam)["model"]["params"]["params"]
     )
+
     return params
+
+
+def restore_genie(params: Dict[str, Any], dynamics: str):
+    params["params"]["tokenizer"].update(
+        PyTreeCheckpointer().restore(dynamics)["model"]["params"]["params"]["tokenizer"]
+    )
+    params["params"]["lam"].update(
+        PyTreeCheckpointer().restore(dynamics)["model"]["params"]["params"]["lam"]
+    )
+    params["params"]["dynamics"].update(
+        PyTreeCheckpointer().restore(dynamics)["model"]["params"]["params"]["dynamics"]
+    )
+
+    step = int(dynamics.split("_")[-1])
+
+    return params, step

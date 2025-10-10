@@ -13,7 +13,7 @@ import jax.numpy as jnp
 import tyro
 import wandb
 
-from genie import Genie, restore_genie_components
+from genie import Genie, restore_genie_components, restore_genie
 from utils.dataloader import get_dataloader
 
 ts = int(time.time())
@@ -55,6 +55,7 @@ class Args:
     dyna_num_heads: int = 8
     dropout: float = 0.0
     mask_limit: float = 0.5
+    dynamics_checkpoint: str = ""
     # Logging
     log: bool = False
     entity: str = ""
@@ -164,9 +165,15 @@ if __name__ == "__main__":
     )
     rng, _rng = jax.random.split(rng)
     init_params = genie.init(_rng, dummy_inputs)
-    init_params = restore_genie_components(
-        init_params, args.tokenizer_checkpoint, args.lam_checkpoint
-    )
+
+    step = 0
+
+    if args.dynamics_checkpoint:
+        init_params, step = restore_genie(init_params, args.dynamics_checkpoint)
+    else:
+        init_params = restore_genie_components(
+            init_params, args.tokenizer_checkpoint, args.lam_checkpoint
+        )
 
     # --- Initialize optimizer ---
     lr_schedule = optax.warmup_cosine_decay_schedule(
@@ -177,7 +184,6 @@ if __name__ == "__main__":
 
     # --- TRAIN LOOP ---
     dataloader = get_dataloader(args.data_dir, args.seq_len, args.batch_size)
-    step = 0
     while step < args.num_steps:
         for videos in dataloader:
             # --- Train step ---
