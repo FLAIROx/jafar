@@ -47,6 +47,7 @@ class DynamicsMaskGIT(nn.Module):
 
         # --- Predict transition ---
         act_embed = self.action_up(batch["latent_actions"])
-        vid_embed += jnp.pad(act_embed, ((0, 0), (1, 0), (0, 0), (0, 0)))
-        logits = self.dynamics(vid_embed)
+        act_embed_pad = jnp.pad(act_embed, ((0, 0), (1, 0), (0, 0), (0, 0)))
+        vid_action_embed = jnp.concatenate((act_embed_pad, vid_embed), axis=2)
+        logits = self.dynamics(vid_action_embed)[:, :, 1:, :]
         return dict(token_logits=logits, mask=mask)
