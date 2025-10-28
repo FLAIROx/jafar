@@ -15,6 +15,7 @@ import wandb
 
 from genie import Genie, restore_genie_components, restore_genie
 from utils.dataloader import get_dataloader
+from utils.train_utils import count_parameters_by_component
 
 ts = int(time.time())
 
@@ -166,6 +167,10 @@ if __name__ == "__main__":
     rng, _rng = jax.random.split(rng)
     init_params = genie.init(_rng, dummy_inputs)
 
+    params_count = count_parameters_by_component(init_params)
+    print(f"Model parameter count: {params_count}")
+    wandb.config.update({"model_param_count": params_count})
+
     step = 0
 
     if args.dynamics_checkpoint:
@@ -201,7 +206,17 @@ if __name__ == "__main__":
             # --- Logging ---
             if args.log:
                 if step % args.log_interval == 0:
-                    wandb.log({"loss": loss, "step": step, **metrics})
+                    sequences_seen = step * args.batch_size
+                    frames_seen = step * args.seq_len * args.batch_size
+                    wandb.log(
+                        {
+                            "loss": loss,
+                            "step": step,
+                            **metrics,
+                            "sequences_seen": sequences_seen,
+                            "frames_seen": frames_seen,
+                        }
+                    )
                 if step % args.log_image_interval == 0:
                     gt_seq = inputs["videos"][0]
                     recon_seq = recon[0].clip(0, 1)

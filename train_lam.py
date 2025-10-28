@@ -17,6 +17,7 @@ import wandb
 
 from models.lam import LatentActionModel
 from utils.dataloader import get_dataloader
+from utils.train_utils import count_parameters_by_component
 
 ts = int(time.time())
 
@@ -166,6 +167,10 @@ if __name__ == "__main__":
     rng, _rng = jax.random.split(rng)
     init_params = lam.init(_rng, inputs)
 
+    params_count = count_parameters_by_component(init_params)
+    print(f"Model parameter count: {params_count}")
+    wandb.config.update({"model_param_count": params_count})
+
     # --- Load checkpoint ---
     step = 0
     if args.checkpoint:
@@ -198,7 +203,17 @@ if __name__ == "__main__":
             # --- Logging ---
             if args.log:
                 if step % args.log_interval == 0:
-                    wandb.log({"loss": loss, "step": step, **metrics})
+                    sequences_seen = step * args.batch_size
+                    frames_seen = step * args.seq_len * args.batch_size
+                    wandb.log(
+                        {
+                            "loss": loss,
+                            "step": step,
+                            **metrics,
+                            "sequences_seen": sequences_seen,
+                            "frames_seen": frames_seen,
+                        }
+                    )
                 if step % args.log_image_interval == 0:
                     gt_seq = inputs["videos"][0][1:]
                     recon_seq = recon[0].clip(0, 1)

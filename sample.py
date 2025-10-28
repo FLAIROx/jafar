@@ -133,6 +133,7 @@ first_pred = (vid[0:1] * 255).astype(np.uint8)
 first_video_comparison = np.zeros((2, *vid.shape[1:5]), dtype=np.uint8)
 first_video_comparison[0] = first_true[:, : vid.shape[1]]
 first_video_comparison[1] = first_pred
+
 # For other videos, only show generated video
 other_preds = (vid[1:] * 255).astype(np.uint8)
 all_frames = np.concatenate([first_video_comparison, other_preds], axis=0)
@@ -153,3 +154,28 @@ imgs[0].save(
     duration=250,
     loop=0,
 )
+
+# --- Save concatenated images split in predicted and ground truth ---
+pred_frames = np.array(first_pred[0])
+imgs = [Image.fromarray(img) for img in pred_frames]
+# Write actions on each frame
+for img, action in zip(imgs[1:], action_batch[0, :, 0]):
+    d = ImageDraw.Draw(img)
+    d.text((2, 2), f"{action}", fill=255)
+
+concatenated_frames = np.concatenate(imgs, axis=1).astype(np.uint8)
+image = Image.fromarray(concatenated_frames)
+os.makedirs(args.output_dir, exist_ok=True)
+image.save(f"{args.output_dir}/{args.output_name}_w_actions.png")
+
+
+# save the predicted video as png  concated
+concatenated_frames = np.concatenate(first_pred[0], axis=1).astype(np.uint8)
+os.makedirs(args.output_dir, exist_ok=True)
+image = Image.fromarray(concatenated_frames)
+image.save(f"{args.output_dir}/{args.output_name}.png")
+
+# save the ground truth video as png  concated
+concatenated_frames = np.concatenate(first_true[0], axis=1).astype(np.uint8)
+image = Image.fromarray(concatenated_frames)
+image.save(f"{args.output_dir}/{args.output_name}_gt.png")
