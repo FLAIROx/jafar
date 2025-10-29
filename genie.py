@@ -165,10 +165,11 @@ class MaskGITStep(nn.Module):
         # --- Predict transition ---
         act_embed = self.dynamics.action_up(action_tokens)
         act_embed_pad = jnp.pad(act_embed, ((0, 0), (1, 0), (0, 0), (0, 0)))
-        vid_embed = jnp.concatenate((vid_embed, act_embed_pad), axis=2)
+        vid_act_embed = jnp.concatenate((act_embed_pad, vid_embed), axis=2)
         unmasked_ratio = jnp.cos(jnp.pi * (step + 1) / (self.steps * 2))
         step_temp = self.temperature * (1.0 - unmasked_ratio)
-        final_logits = self.dynamics.dynamics(vid_embed)[:, -1] / step_temp
+        final_logits = self.dynamics.dynamics(vid_act_embed)[:, -1] / step_temp
+        final_logits = final_logits[:, 1:]
 
         # --- Sample new tokens for final frame ---
         if self.sample_argmax:
